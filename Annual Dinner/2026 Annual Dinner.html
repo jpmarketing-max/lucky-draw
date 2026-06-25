@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>2026 騰龍集團週年晚宴 - 抽獎系統 (簽到背景版)</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root { --brand-orange: #fd9120; --navy-blue: #2b355e; --white: #ffffff; }
+        body {
+            /* 🖼️ 背景圖片已更新為您最新提供的檔案名稱 */
+            background-image: url('2026 Annual Dinner_Signing Backdrop_1440x790px.jpg'); 
+            background-size: cover; 
+            background-position: center;
+            background-color: #2b355e; color: var(--white); font-family: "Microsoft JhengHei", sans-serif;
+            margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100vh; overflow: hidden;
+        }
+        #main-container { display: flex; width: 100%; justify-content: center; align-items: center; flex-direction: column; margin-bottom: 50px; }
+        
+        /* 🎯 保持扁平優化顯示框，預防擋住背景主題 */
+        .draw-box {
+            width: 70vw; height: 400px; background: rgba(255, 255, 255, 0.1); 
+            border: 3px solid var(--brand-orange); border-radius: 30px;
+            text-shadow: 4px 4px 15px rgba(0,0,0,0.8); text-align: center; backdrop-filter: blur(5px);
+            box-shadow: 0 0 40px rgba(253, 145, 32, 0.3); display: flex; flex-direction: column; justify-content: center;
+            position: relative;
+        }
+        
+        /* 🎯 得獎者字體大小與樣式控制 */
+        #name-text { 
+            font-size: 80px; 
+            font-weight: bold; 
+            padding: 0 40px; 
+            line-height: 1.3; 
+            word-break: break-word; 
+            display: block;
+            white-space: pre-line; 
+           color: #2A355F;
+text-shadow: 0 0 10px rgba(255, 255, 255, 1), 
+                         0 0 20px rgba(255, 255, 255, 0.8), 
+                         0 0 30px rgba(255, 255, 255, 0.6);
+        }
+        
+        /* 🎯 WINNER 字體與位置控制（如需自己微調請看這裡） */
+        .label { 
+            font-size: 18px; 
+            color: var(--brand-orange); 
+            margin-bottom: -28px; 
+            font-weight: bold; 
+            z-index: 10; 
+            letter-spacing: 2px; 
+        }
+        
+        /* ⚙️ 右上角精簡版棄權按鈕 */
+        #quick-abandon-btn {
+            display: none; 
+            position: absolute; 
+            top: 12px; 
+            right: 15px; 
+            background: rgba(255, 71, 87, 0.9); 
+            color: white; 
+            border: 1px solid #ff6b81; 
+            padding: 4px 10px; 
+            border-radius: 5px;
+            font-size: 12px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            z-index: 100;
+            transition: all 0.2s ease;
+        }
+        #quick-abandon-btn:hover {
+            background: #ff4757;
+            transform: scale(1.05);
+        }
+
+        #start-btn {
+            font-size: 45px; padding: 12px 120px; cursor: pointer; border-radius: 100px;
+            border: none; font-weight: bold; background: linear-gradient(to bottom, #fff, #ffd700);
+            color: var(--navy-blue); animation: pulse 2s infinite; margin-top: 25px;
+        }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(253, 145, 32, 0.7); } 70% { box-shadow: 0 0 0 30px rgba(253, 145, 32, 0); } 100% { box-shadow: 0 0 0 0 rgba(253, 145, 32, 0); } }
+        
+        .sub-controls { position: absolute; bottom: 20px; left: 30px; display: flex; gap: 15px; }
+        .icon-btn { background: rgba(0,0,0,0.5); color: white; border: 1px solid var(--brand-orange); padding: 8px 15px; border-radius: 10px; cursor: pointer; opacity: 0.8; }
+        
+        #settings-panel {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 750px; background: white; color: #333; padding: 30px; border-radius: 25px; display: none; z-index: 200; max-height: 80vh; overflow-y: auto;
+            box-shadow: 0 0 100px rgba(0,0,0,0.5);
+        }
+        .history-item { display: flex; justify-content: space-between; background: #eee; padding: 5px 15px; margin: 3px 0; border-radius: 5px; font-size: 14px; }
+        .history-item.abandoned { text-decoration: line-through; color: #ff4757; font-weight: bold; }
+        
+        .btn-group { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+        .reset-btn { background: #ff4757; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .close-btn { background: #999; color: white; border: none; padding: 10px 30px; border-radius: 8px; cursor: pointer; }
+
+        .stat-summary {
+            background: #e3f2fd; padding: 15px; border-radius: 12px; margin-bottom: 20px;
+            display: flex; justify-content: space-around; border: 1px solid #bbdefb;
+        }
+        .stat-item { text-align: center; flex: 1; }
+        .stat-item:not(:last-child) { border-right: 1px solid #bbdefb; }
+        .stat-value { display: block; font-size: 24px; font-weight: bold; color: var(--navy-blue); }
+        .stat-label { font-size: 12px; color: #555; }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg"></audio>
+
+    <div id="main-container">
+        <div class="label">WINNER</div>
+        <div class="draw-box">
+            <button id="quick-abandon-btn" onclick="quickAbandon()">❌ 棄權</button>
+            <span id="name-text">騰龍集團週年晚宴</span>
+        </div>
+        
+        <div style="font-size: 20px; color: #fff; margin-top: 15px; font-weight: bold; text-shadow: 2px 2px 4px #000;">
+            當前可抽人數：<span id="name-count">0</span> 人
+        </div>
+        <button id="start-btn" onclick="toggleDraw()">開始抽獎</button>
+    </div>
+
+    <div class="sub-controls">
+        <div class="icon-btn" onclick="toggleMusic()">🎵 音樂</div>
+        <div class="icon-btn" onclick="toggleSettings()">⚙️ 設定 / 匯入</div>
+        <div class="icon-btn" style="background:#217346;" onclick="exportToExcel()">📊 匯出結果</div>
+    </div>
+
+    <div id="settings-panel">
+        <h3 style="margin-top:0;">⚙️ 抽獎名單管理 (2026 最終優化版)</h3>
+        
+        <div class="stat-summary">
+            <div class="stat-item"><span class="stat-value" id="set-count-all">0</span><span class="stat-label">已報到總人數</span></div>
+            <div class="stat-item"><span class="stat-value" id="set-count-staff">0</span><span class="stat-label">已報到員工</span></div>
+            <div class="stat-item"><span class="stat-value" id="set-count-guest">0</span><span class="stat-label">已報到嘉賓</span></div>
+        </div>
+        
+        <p><strong>1. 匯入 Excel (自動讀取 GuestList 分頁)：</strong><br>
+        <input type="file" id="excel-file" accept=".xlsx, .xls" onchange="importExcel(this)" style="margin: 10px 0;"></p>
+        
+        <p><strong>2. 選擇抽獎回合：</strong><br>
+            <select id="round-select" onchange="changeRound(this.value)" style="padding: 10px; width: 100%; font-size: 16px;">
+                <option value="1">第一回合</option>
+                <option value="2">第二回合</option>
+            </select>
+        </p>
+        
+        <p><strong>3. 本次得獎紀錄 (有效中獎者、棄權者皆會永久排除不重複)：</strong></p>
+        <div id="history-preview" style="height: 180px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; background: #fafafa; margin-top: 5px; border-radius: 10px;"></div>
+        
+        <div class="btn-group">
+            <button class="reset-btn" onclick="resetSystem()">⚠️ 重設系統</button>
+            <button class="close-btn" onclick="toggleSettings()">關閉視窗</button>
+        </div>
+    </div>
+
+    <script>
+        let currentRound = 1;
+        const DEFAULT_DATA = { staff: [], guests: [], history: [] };
+        let data = JSON.parse(localStorage.getItem('lucky_v2026_v2_final_v6')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+        let rolling = false; 
+        let timer = null;
+
+        function init() { 
+            updateUI(); 
+            document.getElementById('round-select').value = currentRound;
+        }
+
+        function resetSystem() {
+            if (confirm("確定要重設系統嗎？這將會清空所有名單與紀錄！")) {
+                data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                localStorage.removeItem('lucky_v2026_v2_final_v6');
+                document.getElementById('excel-file').value = "";
+                document.getElementById('name-text').innerText = "騰龍集團週年晚宴";
+                document.getElementById('quick-abandon-btn').style.display = "none";
+                updateUI();
+                alert("系統已重置。");
+            }
+        }
+
+        function quickAbandon() {
+            if(data.history.length === 0) return;
+            const index = data.history.findIndex(h => !h.abandoned);
+            if(index === -1) return;
+            
+            data.history[index].abandoned = true;
+            saveToStorage(); 
+            updateUI();
+            
+            document.getElementById('name-text').innerText = "騰龍集團週年晚宴";
+            document.getElementById('quick-abandon-btn').style.display = "none";
+        }
+
+        function importExcel(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+                const targetSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === "guestlist");
+                
+                if (!targetSheetName) {
+                    alert("找不到 GuestList 分頁，請確認檔案是否正確！");
+                    return;
+                }
+                
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[targetSheetName]);
+                data.staff = []; 
+                data.guests = [];
+
+                rows.forEach(row => {
+                    let drawNameKey = Object.keys(row).find(k => k.trim() === "Lucky Draw Name");
+                    let typeKey = Object.keys(row).find(k => k.trim() === "參加者是 騰龍集團員工 / 嘉賓");
+                    let statusKey = Object.keys(row).find(k => k.trim() === "Status");
+
+                    if (drawNameKey && statusKey && typeKey) {
+                        let drawName = String(row[drawNameKey]).trim();
+                        let type = String(row[typeKey]).trim();
+                        let status = String(row[statusKey]).trim();
+
+                        if (drawName && drawName !== "undefined" && status === "已報到") {
+                            if (type.includes("員工") || type.includes("騰龍")) {
+                                if(!data.staff.includes(drawName)) data.staff.push(drawName);
+                            } else if (type.includes("嘉賓")) {
+                                if(!data.guests.includes(drawName)) data.guests.push(drawName);
+                            }
+                        }
+                    }
+                });
+                
+                saveToStorage(); 
+                updateUI(); 
+                alert(`🎉 成功同步 GuestList 分頁！\n\n符合抽獎資格(已報到)的人數統計：\n- 員工：${data.staff.length} 人\n- 嘉賓：${data.guests.length} 人\n- 總計：${data.staff.length + data.guests.length} 人`);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function updateUI() {
+            // 所有曾中過獎或已被棄權的人，一律永久排除
+            const excludeNames = new Set(data.history.map(h => h.n));
+            
+            const currentStaff = data.staff.filter(n => !excludeNames.has(n));
+            const currentGuests = data.guests.filter(n => !excludeNames.has(n));
+            
+            const pool = (currentRound === 1) ? [...currentStaff, ...currentGuests] : currentStaff;
+            
+            document.getElementById('name-count').innerText = pool.length;
+            
+            document.getElementById('set-count-all').innerText = data.staff.length + data.guests.length;
+            document.getElementById('set-count-staff').innerText = data.staff.length;
+            document.getElementById('set-count-guest').innerText = data.guests.length;
+
+            document.getElementById('history-preview').innerHTML = data.history.map((h, i) => `
+                <div class="history-item ${h.abandoned ? 'abandoned' : ''}">
+                    <span>${data.history.length - i}. ${h.n} (${h.r === 1 ? '第一回合' : '第二回合'})</span>
+                    <span>${h.abandoned ? '(已永久棄權)' : '【中獎有效】'}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleDraw() {
+            const btn = document.getElementById('start-btn');
+            const qBtn = document.getElementById('quick-abandon-btn');
+            const nText = document.getElementById('name-text');
+
+            if (rolling) {
+                rolling = false; 
+                clearInterval(timer);
+                const winN = nText.innerText;
+                
+                data.history.unshift({ r: currentRound, n: winN, abandoned: false });
+                saveToStorage(); 
+                updateUI();
+                
+                btn.innerText = "開始抽獎";
+                qBtn.style.display = "block";
+            } else {
+                const excludeNames = new Set(data.history.map(h => h.n));
+                const pool = (currentRound === 1) ? 
+                    [...data.staff, ...data.guests].filter(n => !excludeNames.has(n)) : 
+                    data.staff.filter(n => !excludeNames.has(n));
+                
+                if (pool.length === 0) return alert("當前抽獎池內已無符合資格的人選！");
+                
+                rolling = true; 
+                btn.innerText = "停止";
+                qBtn.style.display = "none"; 
+                timer = setInterval(() => {
+                    nText.innerText = pool[Math.floor(Math.random() * pool.length)];
+                }, 45);
+            }
+        }
+
+        function saveToStorage() { localStorage.setItem('lucky_v2026_v2_final_v6', JSON.stringify(data)); }
+        function toggleSettings() { const p = document.getElementById('settings-panel'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; }
+        function changeRound(r) { currentRound = parseInt(r); updateUI(); }
+        
+        function exportToExcel() {
+            if(data.history.length === 0) return alert("目前尚無得獎紀錄。");
+            let csv = "\ufeff序號,得獎姓名(Lucky Draw Name),抽獎回合,狀態\n";
+            data.history.forEach((h, i) => {
+                csv += `${data.history.length - i},"${h.n.replace(/\n/g, ' ')}","${h.r === 1 ? '第一回合' : '第二回合'}","${h.abandoned ? '永久棄權' : '有效'}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a"); 
+            link.href = URL.createObjectURL(blob); 
+            link.download = "2026_大抽獎最終結果.csv"; 
+            link.click();
+        }
+        
+        function toggleMusic() { const m = document.getElementById('bgMusic'); if (m.paused) m.play(); else m.pause(); }
+        init();
+    </script>
+</body>
+</html>
